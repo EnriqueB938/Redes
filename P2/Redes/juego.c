@@ -1,0 +1,130 @@
+#include "juego.h"
+
+bool comprobarNombreUsuario(char *nombreUsuario)
+{
+    FILE *fich = fopen("usuarios.txt", "r");
+    if (fich == NULL)
+    {
+        printf("Error al abrir la base de datos.\n");
+        return false;
+    }
+
+    char usuario[MSG_SIZE], pass[MSG_SIZE];
+    while (fscanf(fich, "%s %s", usuario, pass) == 2)
+    {
+        if (strcmp(usuario, nombreUsuario) == 0)
+        {
+            fclose(fich);
+            return true;
+        }
+    }
+
+    fclose(fich);
+    return false;
+}
+
+void inicializarArrayJugadores(Jugador *arrayJugadores, Partida *arrayPartidas)
+{
+    for (int i = 0; i < MAX_CLIENTS; i++)
+    {
+        arrayJugadores[i].estado = LIBRE;
+    }
+
+    for (int i = 0; i < MAX_PARTIDAS; i++)
+    {
+        inicializarPartida(arrayPartidas, i);
+    }
+}
+
+void inicializarPartida(Partida *arrayPartidas, int numPartida)
+{
+    arrayPartidas[numPartida].estado = PARTIDA_LIBRE;
+    arrayPartidas[numPartida].posJugador1 = -1;
+    arrayPartidas[numPartida].posJugador2 = -1;
+    arrayPartidas[numPartida].soldados1 = 30;
+    arrayPartidas[numPartida].soldados2 = 30;
+    arrayPartidas[numPartida].turno = -1;
+    arrayPartidas[numPartida].contadorTurno = 0;
+
+    for(int i = 0; i < 5; i++)
+    {
+        for(int j = 0; j < 5;j++)
+        {
+            arrayPartidas[numPartida].tablero[i][j].jugador = -1;
+            arrayPartidas[numPartida].tablero[i][j].soldados = -1;
+        }
+    }
+}
+
+int buscarPosicionLibre(Jugador *arrayJugadores)
+{
+    for (int i = 0; i < MAX_CLIENTS; i++)
+    {
+        if (arrayJugadores[i].estado == LIBRE)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+bool registrarUsuario(char *usuario, char *password)
+{
+    if(comprobarNombreUsuario(usuario) == true)
+    {
+        return false;
+    }
+
+    FILE * fich = fopen("usuarios.txt", "a");
+    if(fich == NULL)
+    {
+        return false;
+    }
+    
+    fprintf(fich, "%s %s\n", usuario, password);
+    fclose(fich);
+}
+
+int buscarPartida(Jugador *arrayJugadores, Partida *arrayPartidas, int posJugadorBuscaPartida)
+{
+    int posPartida = -1;
+    for(int i = 0; i < MAX_PARTIDAS; i++)
+    {
+        if(arrayPartidas[i].estado == PARTIDA_JUGADOR_ESPERANDO)
+        {
+            posPartida = i;
+            break;
+        }
+    }
+
+    if(posPartida == -1)
+    {
+        for(int i = 0; i < MAX_PARTIDAS; i++)
+        {
+            if(arrayPartidas[i].estado == PARTIDA_LIBRE)
+            {
+                posPartida = i;
+                break;
+            }
+        }
+    }
+
+    if(posPartida == -1)
+    {
+        return -1;
+    }
+
+    if(arrayPartidas[posPartida].estado == PARTIDA_LIBRE)
+    {
+        arrayPartidas[posPartida].posJugador1 = posJugadorBuscaPartida;
+        arrayPartidas[posPartida].turno = posJugadorBuscaPartida;
+        arrayPartidas[posPartida].estado = PARTIDA_JUGADOR_ESPERANDO;
+    }
+    else
+    {
+        arrayPartidas[posPartida].posJugador2 = posJugadorBuscaPartida;
+        arrayPartidas[posPartida].posJugador1 = PARTIDA_EN_JUEGO;
+    }
+
+    return posPartida;
+}

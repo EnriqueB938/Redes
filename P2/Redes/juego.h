@@ -20,7 +20,6 @@
 #define MAX_PARTIDAS 4
 #define MAX_TURNOS 10
 
-
 #define LIBRE -1
 #define CONECTADO 1
 #define USUARIO_INTRODUCIDO 2
@@ -42,7 +41,6 @@ struct jugador
 typedef struct jugador Jugador;
 
 //Defino el struct para la partida
-
 struct territorio
 {
     int jugador;
@@ -53,10 +51,10 @@ typedef struct territorio Territorio;
 
 struct partida
 {
-    int estado;   //LIBRE, SOLO HAY UN JUGADOR, HAY 2 JUGADORES JUGANDO
+    int estado;          //LIBRE, SOLO HAY UN JUGADOR, HAY 2 JUGADORES JUGANDO
     int posJugador1;
     int posJugador2;
-    int turno;   //Posición del jugador que tiene el turno
+    int turno;           //Posición del jugador que tiene el turno
     int soldados1;
     int soldados2;
     Territorio tablero[5][5];
@@ -65,8 +63,9 @@ struct partida
 
 typedef struct partida Partida;
 
+
 // Prototipo de todas las funciones
-void inicializarArrayJugadores(Jugador *arrayJugadores);
+void inicializarArrayJugadores(Jugador *arrayJugadores, Partida *arrayPartidas);
 bool comprobarNombreUsuario(char *nombreUsuario);
 int buscarPosicionLibre(Jugador *arrayJugadores);
 void inicializarPartida(Partida *arrayPartidas, int numPartida);

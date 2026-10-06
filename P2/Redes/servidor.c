@@ -29,7 +29,8 @@ int main()
     // Variables para el juego
     char nombreUsuario[MSG_SIZE];
     Jugador arrayJugadores[MAX_CLIENTS];
-    inicializarArrayJugadores(arrayJugadores);
+    Partida arrayPartidas[MAX_PARTIDAS];
+    inicializarArrayJugadores(arrayJugadores, arrayPartidas);
 
     /* --------------------------------------------------
         Se abre el socket

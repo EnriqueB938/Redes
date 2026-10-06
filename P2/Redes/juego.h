@@ -70,5 +70,7 @@ bool comprobarNombreUsuario(char *nombreUsuario);
 int buscarPosicionLibre(Jugador *arrayJugadores);
 void inicializarPartida(Partida *arrayPartidas, int numPartida);
 bool registrarUsuario(char *usuario, char *password);
+int buscarJugador(Jugador *arrayJugadores, int socket);
+bool comprobarPassword(char *nombreUsuario, char *password);
 
 #endif

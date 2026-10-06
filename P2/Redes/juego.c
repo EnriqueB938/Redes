@@ -23,6 +23,29 @@ bool comprobarNombreUsuario(char *nombreUsuario)
     return false;
 }
 
+bool comprobarPassword(char *nombreUsuario, char *password)
+{
+    FILE *fich = fopen("usuarios.txt", "r");
+    if (fich == NULL)
+    {
+        printf("Error al abrir la base de datos.\n");
+        return false;
+    }
+
+    char usuario[MSG_SIZE], pass[MSG_SIZE];
+    while (fscanf(fich, "%s %s", usuario, pass) == 2)
+    {
+        if (strcmp(usuario, nombreUsuario) == 0 && strcmp(pass, password) == 0)
+        {
+            fclose(fich);
+            return true;
+        }
+    }
+
+    fclose(fich);
+    return false;
+}
+
 void inicializarArrayJugadores(Jugador *arrayJugadores, Partida *arrayPartidas)
 {
     for (int i = 0; i < MAX_CLIENTS; i++)
@@ -85,6 +108,7 @@ bool registrarUsuario(char *usuario, char *password)
     fclose(fich);
 }
 
+
 int buscarPartida(Jugador *arrayJugadores, Partida *arrayPartidas, int posJugadorBuscaPartida)
 {
     int posPartida = -1;
@@ -123,8 +147,21 @@ int buscarPartida(Jugador *arrayJugadores, Partida *arrayPartidas, int posJugado
     else
     {
         arrayPartidas[posPartida].posJugador2 = posJugadorBuscaPartida;
-        arrayPartidas[posPartida].posJugador1 = PARTIDA_EN_JUEGO;
+        arrayPartidas[posPartida].estado = PARTIDA_EN_JUEGO;
     }
 
     return posPartida;
 }
+
+int buscarJugador(Jugador *arrayJugadores, int socket)
+{
+    for(int i = 0; i < MAX_CLIENTS; i++)
+    {
+        if(arrayJugadores[i].estado != LIBRE && arrayJugadores[i].socket == socket)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+

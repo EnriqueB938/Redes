@@ -28,9 +28,10 @@ int main()
 
     // Variables para el juego
     char nombreUsuario[MSG_SIZE];
+    char passIntroducida[MSG_SIZE];
     Jugador arrayJugadores[MAX_CLIENTS];
     Partida arrayPartidas[MAX_PARTIDAS];
-    inicializarArrayJugadores(arrayJugadores, arrayPartidas);
+    inicializarArrayJuego(arrayJugadores, arrayPartidas);
 
     /* --------------------------------------------------
         Se abre el socket
@@ -198,7 +199,7 @@ int main()
                                 {
                                     int posJugador = buscarJugador(arrayJugadores, i);
 
-                                    if (arrayJugadores[posJugador].estado == LIBRE || arrayJugadores[posJugador].estado == USUARIO_INTRODUCIDO)
+                                    if (arrayJugadores[posJugador].estado == CONECTADO || arrayJugadores[posJugador].estado == USUARIO_INTRODUCIDO)
                                     {
                                         if (comprobarNombreUsuario(nombreUsuario) == true)
                                         {
@@ -233,17 +234,31 @@ int main()
                             else if (strncmp(buffer, "PASSWORD ", 9) == 0)
                             {
                                 // PAQUETE: PASSWORD contraseña
-                                int posJugador = buscarJugador(arrayJugadores, i);
-                                if (arrayJugadores[posJugador].estado == USUARIO_INTRODUCIDO)
+                                if (sscanf(buffer, "PASSWORD %s", passIntroducida) == 1)
                                 {
-                                    bzero(buffer, sizeof(buffer));
-                                    strcpy(buffer, "+Ok. Contraseña correcta.");
-                                    send(i, buffer, sizeof(buffer), 0);
+                                    int posJugador = buscarJugador(arrayJugadores, i);
+                                    if (arrayJugadores[posJugador].estado == USUARIO_INTRODUCIDO)
+                                    {
+                                        if (comprobarPassword(arrayJugadores[posJugador].nombreUsuario, passIntroducida) == true)
+                                        {
+                                            arrayJugadores[posJugador].estado = LOGUEADO;
+
+                                            bzero(buffer, sizeof(buffer));
+                                            strcpy(buffer, "+Ok. Contraseña correcta.");
+                                            send(i, buffer, sizeof(buffer), 0);
+                                        }
+                                        else
+                                        {
+                                            bzero(buffer, sizeof(buffer));
+                                            strcpy(buffer, "-Err. Contraseña incorrecta.");
+                                            send(i, buffer, sizeof(buffer), 0);
+                                        }
+                                    }
                                 }
                                 else
                                 {
                                     bzero(buffer, sizeof(buffer));
-                                    strcpy(buffer, "-Err. El paquete USUARIO debe ir acompañado de un nombre de usuario.");
+                                    strcpy(buffer, "-Err. El paquete PASSWORD debe de ir acompañado de una contraseña.");
                                     send(i, buffer, sizeof(buffer), 0);
                                 }
                             }
@@ -252,15 +267,15 @@ int main()
                                 // PAQUETE: REGISTRO usuario contraseña
                                 int posJugador = buscarJugador(arrayJugadores, i);
 
-                                if(arrayJugadores[posJugador].estado == CONECTADO)
+                                if (arrayJugadores[posJugador].estado == CONECTADO)
                                 {
                                     char usuario[MSG_SIZE], password[MSG_SIZE];
-                                    if(sscanf(buffer, "REGISTRO %s %s", usuario, password) == 2)
+                                    if (sscanf(buffer, "REGISTRO %s %s", usuario, password) == 2)
                                     {
-                                        if(registrarUsuario(usuario, password) == true)
+                                        if (registrarUsuario(usuario, password) == true)
                                         {
                                             bzero(buffer, sizeof(buffer));
-                                            strcpy(buffer, "+Ok. Usuario correcto . \n");
+                                            strcpy(buffer, "+Ok. Usuario registrado. \n");
                                             send(i, buffer, sizeof(buffer), 0);
                                         }
                                         else
@@ -278,13 +293,47 @@ int main()
                                     }
                                 }
                             }
+                            else if (strcmp(buffer, "INICIAR-PARTIDA\n") == 0)
+                            {
+                                int posJugador = buscarJugador(arrayJugadores, i);
+                                if (arrayJugadores[posJugador].estado == LOGUEADO)
+                                {
+                                    int posPartida = buscarPartidaLibre(arrayPartidas);
+                                    if (posPartida != -1)
+                                    {
+                                        if (arrayPartidas[posPartida].estado == PARTIDA_LIBRE)
+                                        {
+                                            // se sienta solo
+                                            arrayPartidas[posPartida].estado = PARTIDA_JUGADOR_ESPERANDO;
+                                            arrayPartidas[posPartida].posJugador1 = posJugador;
+                                            // poner turno
+                                            iniciarTablero(arrayPartidas, posPartida);
+                                        }
+                                        else
+                                        {
+                                            // se sienta con otro
+                                        }
+                                    }
+                                    else
+                                    {
+                                        bzero(buffer, sizeof(buffer));
+                                        strcpy(buffer, "-Err. Todas las partidas están ocupadas, prueba más tarde. \n");
+                                        send(i, buffer, sizeof(buffer), 0);
+                                    }
+                                }
+                                else
+                                {
+                                    bzero(buffer, sizeof(buffer));
+                                    strcpy(buffer, "-Err. Debes estar logueado para poder jugar. \n");
+                                    send(i, buffer, sizeof(buffer), 0);
+                                }
+                            }
                             else
                             {
                                 bzero(buffer, sizeof(buffer));
                                 strcpy(buffer, "-Err. Mensaje no reconocido");
                                 send(i, buffer, sizeof(buffer), 0);
                             }
-                            
                         }
                         // Si el cliente introdujo ctrl+c
                         if (recibidos == 0)
@@ -336,6 +385,3 @@ void manejador(int signum)
 
     // Implementar lo que se desee realizar cuando ocurra la excepción de ctrl+c en el servidor
 }
-
-
-

@@ -236,6 +236,9 @@ int main()
                                 int posJugador = buscarJugador(arrayJugadores, i);
                                 if (arrayJugadores[posJugador].estado == USUARIO_INTRODUCIDO)
                                 {
+                                    bzero(buffer, sizeof(buffer));
+                                    strcpy(buffer, "+Ok. Contraseña correcta.");
+                                    send(i, buffer, sizeof(buffer), 0);
                                 }
                                 else
                                 {
@@ -256,26 +259,32 @@ int main()
                                     {
                                         if(registrarUsuario(usuario, password) == true)
                                         {
-                                            //usuario registrado
+                                            bzero(buffer, sizeof(buffer));
+                                            strcpy(buffer, "+Ok. Usuario correcto . \n");
+                                            send(i, buffer, sizeof(buffer), 0);
                                         }
                                         else
                                         {
-                                            //usuario no registrado
+                                            bzero(buffer, sizeof(buffer));
+                                            strcpy(buffer, "-Err. El usuario no existe en la base de datos. \n");
+                                            send(i, buffer, sizeof(buffer), 0);
                                         }
                                     }
                                     else
                                     {
-
+                                        bzero(buffer, sizeof(buffer));
+                                        strcpy(buffer, "-Err. El ahora mismo el paquete no pudo ser enviado. \n");
+                                        send(i, buffer, sizeof(buffer), 0);
                                     }
                                 }
                             }
                             else
                             {
-                                // Mensaje no reconocido
                                 bzero(buffer, sizeof(buffer));
                                 strcpy(buffer, "-Err. Mensaje no reconocido");
                                 send(i, buffer, sizeof(buffer), 0);
                             }
+                            
                         }
                         // Si el cliente introdujo ctrl+c
                         if (recibidos == 0)
@@ -327,3 +336,6 @@ void manejador(int signum)
 
     // Implementar lo que se desee realizar cuando ocurra la excepción de ctrl+c en el servidor
 }
+
+
+

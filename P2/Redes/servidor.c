@@ -307,11 +307,10 @@ int main()
                                             arrayPartidas[posPartida].estado = PARTIDA_JUGADOR_ESPERANDO;
                                             arrayPartidas[posPartida].posJugador1 = posJugador;
                                             // poner turno
-                                            iniciarTablero(arrayPartidas, posPartida);
                                         }
                                         else
                                         {
-                                            // se sienta con otro
+                                            iniciarTablero(arrayPartidas, posPartida);
                                         }
                                     }
                                     else
@@ -328,11 +327,43 @@ int main()
                                     send(i, buffer, sizeof(buffer), 0);
                                 }
                             }
-                            else
+
+                            else if(strcmp(buffer, "ESTADO\n") == 0)
                             {
-                                bzero(buffer, sizeof(buffer));
-                                strcpy(buffer, "-Err. Mensaje no reconocido");
-                                send(i, buffer, sizeof(buffer), 0);
+                                int posJugador = buscarJugador(arrayJugadores, i);
+                                if(arrayJugadores[posJugador].estado = LOGUEADO)
+                                {
+                                    int posPartida = arrayJugadores[posJugador].posPartida;
+
+                                    if(arrayPartidas[posPartida].estado == PARTIDA_EN_JUEGO)
+                                    {
+                                        int numJugador;
+                                        if(arrayPartidas[posPartida].posJugador1 == posJugador)
+                                        {
+                                            numJugador = 1;
+                                        }
+                                        else
+                                        {
+                                            numJugador = 2;
+                                        }
+
+                                        bzero(buffer, sizeof(buffer));
+                                        obtenerEstadoTablero(&arrayPartidas[posPartida], numJugador, buffer); //[cite: 19]
+                                        send(i, buffer, sizeof(buffer), 0);
+                                    }
+                                    else
+                                    {
+                                        bzero(buffer, sizeof(buffer));
+                                        strcpy(buffer, "-Err. No estás en una partida en juego.\n"); //[cite: 22]
+                                        send(i, buffer, sizeof(buffer), 0);
+                                    }
+                                }
+                                else
+                                {
+                                    bzero(buffer, sizeof(buffer));
+                                    strcpy(buffer, "-Err. Debes estar logueado.\n");
+                                    send(i, buffer, sizeof(buffer), 0);
+                                }
                             }
                         }
                         // Si el cliente introdujo ctrl+c

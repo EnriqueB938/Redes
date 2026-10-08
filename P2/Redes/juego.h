@@ -71,5 +71,8 @@ void inicializarPartida(Partida *arrayPartidas, int numPartida);
 bool registrarUsuario(char *usuario, char *password);
 int buscarJugador(Jugador *arrayJugadores, int socket);
 bool comprobarPassword(char *nombreUsuario, char *password);
+void iniciarTablero(Partida *arrayPartidas, int posPartida);
+void obtenerEstadoTablero(Partida *partida, int numJugador, char *buffer);
+
 
 #endif

@@ -1,5 +1,6 @@
 #include "juego.h"
 
+
 bool comprobarNombreUsuario(char *nombreUsuario)
 {
     FILE *fich = fopen("usuarios.txt", "r");
@@ -163,4 +164,28 @@ int buscarJugador(Jugador *arrayJugadores, int socket)
         }
     }
     return -1;
+}
+
+void iniciarTablero(Partida *arrayPartidas, int posPartida) {
+    int f1, c1, f2, c2;
+    srand(time(NULL));
+    
+    f1 = rand() % 5; c1 = rand() % 5;
+    do {
+        f2 = rand() % 5; c2 = rand() % 5;
+    } while (f1 == f2 && c1 == c2);
+
+    arrayPartidas[posPartida].tablero[f1][c1].jugador = 1;
+    arrayPartidas[posPartida].tablero[f1][c1].soldados = 30;
+
+    arrayPartidas[posPartida].tablero[f2][c2].jugador = 2;
+    arrayPartidas[posPartida].tablero[f2][c2].soldados = 30;
+
+    arrayPartidas[posPartida].turno = -1;
+}
+
+
+void obtenerEstadoTablero(Partida *partida, int numJugador, char *buffer)
+{
+    
 }

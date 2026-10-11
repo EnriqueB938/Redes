@@ -166,26 +166,78 @@ int buscarJugador(Jugador *arrayJugadores, int socket)
     return -1;
 }
 
-void iniciarTablero(Partida *arrayPartidas, int posPartida) {
+void iniciarTablero(Partida *arrayPartidas, int posPartida) 
+{
     int f1, c1, f2, c2;
-    srand(time(NULL));
+    int distancia;
+    f1 = rand() % 5; 
+    c1 = rand() % 5;
     
-    f1 = rand() % 5; c1 = rand() % 5;
-    do {
-        f2 = rand() % 5; c2 = rand() % 5;
-    } while (f1 == f2 && c1 == c2);
+    do 
+    {
+        f2 = rand() % 5; 
+        c2 = rand() % 5;
+        distancia = abs(f1 - f2) + abs(c1 - c2);
+    } while (distancia <= 2); 
 
     arrayPartidas[posPartida].tablero[f1][c1].jugador = 1;
     arrayPartidas[posPartida].tablero[f1][c1].soldados = 30;
 
     arrayPartidas[posPartida].tablero[f2][c2].jugador = 2;
     arrayPartidas[posPartida].tablero[f2][c2].soldados = 30;
-
-    arrayPartidas[posPartida].turno = -1;
+    
+    arrayPartidas[posPartida].turno = 1;
 }
 
 
-void obtenerEstadoTablero(Partida *partida, int numJugador, char *buffer)
+void obtenerEstadoTablero(Partida *partida, int numJugador, char *buffer) 
 {
+    strcpy(buffer, "+Ok.\n   1    2    3    4    5\n");
+    char temp[50];
     
+    for (int i = 0; i < 5; i++) {
+        sprintf(temp, "%c ", 'A' + i);
+        strcat(buffer, temp);
+        for (int j = 0; j < 5; j++) {
+            int prop = partida->tablero[i][j].jugador;
+            int sold = partida->tablero[i][j].soldados;
+
+            if (prop == -1) 
+            {
+                strcat(buffer, "[  ] "); 
+            } 
+            else if (prop == numJugador) 
+            {
+                sprintf(temp, "[%02d] ", sold); 
+                strcat(buffer, temp);
+            } 
+            else 
+            {
+                sprintf(temp, "[J%d] ", prop); 
+                strcat(buffer, temp);
+            }
+        }
+        strcat(buffer, "\n");
+    }
+}
+
+int buscarPartidaLibre(Partida *arrayPartidas)
+{
+    for (int i = 0; i < MAX_PARTIDAS; i++)
+    {
+        if (arrayPartidas[i].estado == PARTIDA_JUGADOR_ESPERANDO)
+        {
+            return i;
+        }
+    }
+    
+    for (int i = 0; i < MAX_PARTIDAS; i++)
+    {
+        if (arrayPartidas[i].estado == PARTIDA_LIBRE)
+        {
+            return i;
+        }
+    }
+    
+    return -1; 
 }

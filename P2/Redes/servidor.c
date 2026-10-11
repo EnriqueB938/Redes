@@ -13,6 +13,7 @@ int main()
         Descriptor del socket y buffer de datos
     -----------------------------------------------------*/
     int sd, new_sd;
+    srand(time(NULL));
     struct sockaddr_in sockname, from;
     char buffer[MSG_SIZE];
     socklen_t from_len;
@@ -199,7 +200,7 @@ int main()
                                 {
                                     int posJugador = buscarJugador(arrayJugadores, i);
 
-                                    if (arrayJugadores[posJugador].estado == CONECTADO || arrayJugadores[posJugador].estado == USUARIO_INTRODUCIDO)
+                                    if (posJugador != -1 && (arrayJugadores[posJugador].estado == CONECTADO || arrayJugadores[posJugador].estado == USUARIO_INTRODUCIDO))
                                     {
                                         if (comprobarNombreUsuario(nombreUsuario) == true)
                                         {
@@ -293,41 +294,58 @@ int main()
                                     }
                                 }
                             }
+                            
                             else if (strcmp(buffer, "INICIAR-PARTIDA\n") == 0)
                             {
                                 int posJugador = buscarJugador(arrayJugadores, i);
-                                if (arrayJugadores[posJugador].estado == LOGUEADO)
+                            
+                                if (posJugador != -1 && arrayJugadores[posJugador].estado == LOGUEADO)
                                 {
                                     int posPartida = buscarPartidaLibre(arrayPartidas);
                                     if (posPartida != -1)
                                     {
                                         if (arrayPartidas[posPartida].estado == PARTIDA_LIBRE)
                                         {
-                                            // se sienta solo
                                             arrayPartidas[posPartida].estado = PARTIDA_JUGADOR_ESPERANDO;
                                             arrayPartidas[posPartida].posJugador1 = posJugador;
-                                            // poner turno
+                                            arrayJugadores[posJugador].posPartida = posPartida; 
+                                            
+                                            bzero(buffer, sizeof(buffer));
+                                            strcpy(buffer, "+Ok. Esperando otro jugador\n"); 
+                                            send(i, buffer, sizeof(buffer), 0);
                                         }
                                         else
                                         {
+                                            arrayPartidas[posPartida].estado = PARTIDA_EN_JUEGO;
+                                            arrayPartidas[posPartida].posJugador2 = posJugador;
+                                            arrayJugadores[posJugador].posPartida = posPartida; 
+                                            
                                             iniciarTablero(arrayPartidas, posPartida);
+                                            
+                                            bzero(buffer, sizeof(buffer));
+                                            strcpy(buffer, "+Ok. Empieza la partida\n");
+                                            
+                                            int sockJ1 = arrayJugadores[arrayPartidas[posPartida].posJugador1].socket;
+                                            int sockJ2 = arrayJugadores[arrayPartidas[posPartida].posJugador2].socket;
+                                            
+                                            send(sockJ1, buffer, sizeof(buffer), 0);
+                                            send(sockJ2, buffer, sizeof(buffer), 0);
                                         }
                                     }
                                     else
                                     {
                                         bzero(buffer, sizeof(buffer));
-                                        strcpy(buffer, "-Err. Todas las partidas están ocupadas, prueba más tarde. \n");
+                                        strcpy(buffer, "-Err. Todas las partidas están ocupadas, prueba más tarde.\n");
                                         send(i, buffer, sizeof(buffer), 0);
                                     }
                                 }
                                 else
                                 {
                                     bzero(buffer, sizeof(buffer));
-                                    strcpy(buffer, "-Err. Debes estar logueado para poder jugar. \n");
+                                    strcpy(buffer, "-Err. Debes estar logueado para poder jugar.\n");
                                     send(i, buffer, sizeof(buffer), 0);
                                 }
                             }
-
                             else if(strcmp(buffer, "ESTADO\n") == 0)
                             {
                                 int posJugador = buscarJugador(arrayJugadores, i);
@@ -348,13 +366,13 @@ int main()
                                         }
 
                                         bzero(buffer, sizeof(buffer));
-                                        obtenerEstadoTablero(&arrayPartidas[posPartida], numJugador, buffer); //[cite: 19]
+                                        obtenerEstadoTablero(&arrayPartidas[posPartida], numJugador, buffer); 
                                         send(i, buffer, sizeof(buffer), 0);
                                     }
                                     else
                                     {
                                         bzero(buffer, sizeof(buffer));
-                                        strcpy(buffer, "-Err. No estás en una partida en juego.\n"); //[cite: 22]
+                                        strcpy(buffer, "-Err. No estás en una partida en juego.\n"); 
                                         send(i, buffer, sizeof(buffer), 0);
                                     }
                                 }
@@ -413,6 +431,4 @@ void manejador(int signum)
 {
     printf("\nSe ha recibido la señal sigint\n");
     signal(SIGINT, manejador);
-
-    // Implementar lo que se desee realizar cuando ocurra la excepción de ctrl+c en el servidor
 }

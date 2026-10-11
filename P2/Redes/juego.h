@@ -73,6 +73,7 @@ int buscarJugador(Jugador *arrayJugadores, int socket);
 bool comprobarPassword(char *nombreUsuario, char *password);
 void iniciarTablero(Partida *arrayPartidas, int posPartida);
 void obtenerEstadoTablero(Partida *partida, int numJugador, char *buffer);
+int buscarPartidaLibre(Partida *arrayPartidas);
 
 
 #endif

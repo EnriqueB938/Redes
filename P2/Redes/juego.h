@@ -74,6 +74,9 @@ bool comprobarPassword(char *nombreUsuario, char *password);
 void iniciarTablero(Partida *arrayPartidas, int posPartida);
 void obtenerEstadoTablero(Partida *partida, int numJugador, char *buffer);
 int buscarPartidaLibre(Partida *arrayPartidas);
+bool traducirCoordenadas(char *territorio, int *fila, int *columna);
+bool sonAdyacentes(int f1, int c1, int f2, int c2);
+void cambiarTurno(Partida *partida);
 
 
 #endif

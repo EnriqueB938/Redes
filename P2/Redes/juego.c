@@ -241,3 +241,37 @@ int buscarPartidaLibre(Partida *arrayPartidas)
     
     return -1; 
 }
+
+bool traducirCoordenadas(char *territorio, int *fila, int *columna) 
+{
+    if (strlen(territorio) < 2) return false;
+    
+    *fila = territorio[0] - 'A';
+    *columna = territorio[1] - '1';
+    
+    if (*fila >= 0 && *fila < 5 && *columna >= 0 && *columna < 5) 
+    {
+        return true;
+    }
+    return false;
+}
+
+bool sonAdyacentes(int f1, int c1, int f2, int c2) 
+{
+    int difFilas = abs(f1 - f2);
+    int difCols = abs(c1 - c2);
+    return (difFilas == 1 && difCols == 0) || (difFilas == 0 && difCols == 1);
+}
+
+void cambiarTurno(Partida *partida) 
+{
+    if (partida->turno == 1) 
+    {
+        partida->turno = 2;
+    } 
+    else 
+    {
+        partida->turno = 1;
+        partida->contadorTurno++;
+    }
+}

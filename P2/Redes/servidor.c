@@ -471,9 +471,14 @@ int main()
                                                         }
                                                         else 
                                                         {
-                                                            bzero(buffer, sizeof(buffer));
-                                                            strcpy(buffer, "+Ok. Empate. Faltan reglas por definir.\n");
-                                                            send(i, buffer, sizeof(buffer), 0);
+                                                        arrayPartidas[posP].tablero[f2][c2].jugador = -1;
+                                                        arrayPartidas[posP].tablero[f2][c2].soldados = 0;
+                                                        
+                                                        //Aqui lo que hacemos es que al haber un empate simplemente restamos los soldados del atacante y del defenosr quedandose a 0
+                                                        //y al no haber defensores en la zona, esa zona se vuelve neutral.
+                                                        bzero(buffer, sizeof(buffer));
+                                                        sprintf(buffer, "+Ok. Empate táctico. Ambas tropas aniquiladas y el territorio %s queda NEUTRAL.\n", destino);
+                                                        send(i, buffer, sizeof(buffer), 0);
                                                         }
                                                         
                                                         cambiarTurno(&arrayPartidas[posP]);

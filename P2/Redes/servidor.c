@@ -393,132 +393,112 @@ int main()
                                 }
                             }
 
-                            else if (strncmp(buffer, "CONQUISTAR ", 11) == 0 || strncmp(buffer, "ATACAR ", 7) == 0 || strncmp(buffer, "REFORZAR ", 9) == 0 || strncmp(buffer, "PASAR", 5) == 0)
+                            else if (strncmp(buffer, "PASAR", 5) == 0)
                             {
                                 int posJugador = buscarJugador(arrayJugadores, i);
-                                
                                 if (posJugador != -1 && arrayJugadores[posJugador].estado == LOGUEADO)
                                 {
                                     int posP = arrayJugadores[posJugador].posPartida;
-                                    
                                     if (posP != -1 && arrayPartidas[posP].estado == PARTIDA_EN_JUEGO)
                                     {
-                                        int numJugador = (arrayPartidas[posP].posJugador1 == posJugador) ? 1 : 2;
-                                        int numEnemigo = (numJugador == 1) ? 2 : 1;
-                                        
+                                        int numJugador;
+                                        if(arrayPartidas[posP].posJugador1 == posJugador)
+                                        {
+                                            numJugador = 1;
+                                        }
+                                        else
+                                        {
+                                            numJugador = 2;
+                                        }  
+
+                                        if (arrayPartidas[posP].turno == numJugador)
+                                        {
+                                            cambiarTurno(&arrayPartidas[posP]);
+                                            bzero(buffer, sizeof(buffer));
+                                            strcpy(buffer, "+Ok. Has pasado tu turno.\n");
+                                            send(i, buffer, sizeof(buffer), 0);
+                                            evaluarFinPartida(&arrayPartidas[posP], arrayJugadores);
+                                        }
+                                        else
+                                        {
+                                            bzero(buffer, sizeof(buffer));
+                                            strcpy(buffer, "-Err. No es tu turno.\n");
+                                            send(i, buffer, sizeof(buffer), 0);
+                                        }
+                                    }
+                                    else
+                                    {
+                                        bzero(buffer, sizeof(buffer));
+                                        strcpy(buffer, "-Err. No estás en una partida activa.\n");
+                                        send(i, buffer, sizeof(buffer), 0);
+                                    }
+                                }
+                                else
+                                {
+                                    bzero(buffer, sizeof(buffer));
+                                    strcpy(buffer, "-Err. Debes estar logueado.\n");
+                                    send(i, buffer, sizeof(buffer), 0);
+                                }
+                            }
+
+                            else if (strncmp(buffer, "CONQUISTAR ", 11) == 0)
+                            {
+                                int posJugador = buscarJugador(arrayJugadores, i);
+                                if (posJugador != -1 && arrayJugadores[posJugador].estado == LOGUEADO)
+                                {
+                                    int posP = arrayJugadores[posJugador].posPartida;
+                                    if (posP != -1 && arrayPartidas[posP].estado == PARTIDA_EN_JUEGO)
+                                    {
+                                        int numJugador;
+                                        if(arrayPartidas[posP].posJugador1 == posJugador)
+                                        {
+                                            numJugador = 1;
+                                        }
+                                        else
+                                        {
+                                            numJugador = 2;
+                                        } 
+
                                         if (arrayPartidas[posP].turno == numJugador)
                                         {
                                             char origen[10], destino[10];
                                             int unidades;
                                             int f1, c1, f2, c2;
                                             
-                                            if (strncmp(buffer, "PASAR", 5) == 0)
+                                            if (sscanf(buffer, "CONQUISTAR %s %s %d", origen, destino, &unidades) == 3)
                                             {
-                                                cambiarTurno(&arrayPartidas[posP]);
-                                                bzero(buffer, sizeof(buffer));
-                                                strcpy(buffer, "+Ok. Has pasado tu turno.\n");
-                                                send(i, buffer, sizeof(buffer), 0);
-                                            }
-                                            
-                                            else if (sscanf(buffer, "CONQUISTAR %s %s %d", origen, destino, &unidades) == 3)
-                                            {
-                                                if (traducirCoordenadas(origen, &f1, &c1) && traducirCoordenadas(destino, &f2, &c2))
+                                                if (unidades > 0) 
                                                 {
-                                                    if (arrayPartidas[posP].tablero[f1][c1].jugador == numJugador && arrayPartidas[posP].tablero[f2][c2].jugador == -1 && sonAdyacentes(f1, c1, f2, c2) && arrayPartidas[posP].tablero[f1][c1].soldados >= unidades)    
+                                                    if (traducirCoordenadas(origen, &f1, &c1) && traducirCoordenadas(destino, &f2, &c2))
                                                     {
-                                                        // Realizar conquista y trasladar unidades[cite: 20]
-                                                        arrayPartidas[posP].tablero[f1][c1].soldados -= unidades;
-                                                        arrayPartidas[posP].tablero[f2][c2].jugador = numJugador;
-                                                        arrayPartidas[posP].tablero[f2][c2].soldados = unidades;
-                                                        
-                                                        cambiarTurno(&arrayPartidas[posP]);
-                                                        
-                                                        bzero(buffer, sizeof(buffer));
-                                                        sprintf(buffer, "+Ok. Territorio %s conquistado.\n", destino); //[cite: 20]
-                                                        send(i, buffer, sizeof(buffer), 0);
-                                                    }
-                                                    else
-                                                    {
-                                                        bzero(buffer, sizeof(buffer));
-                                                        strcpy(buffer, "-Err. Condiciones de conquista no válidas.\n");
-                                                        send(i, buffer, sizeof(buffer), 0);
-                                                    }
-                                                }
-                                            }
-                                            
-                                            else if (sscanf(buffer, "ATACAR %s %s %d", origen, destino, &unidades) == 3)
-                                            {
-                                                if (traducirCoordenadas(origen, &f1, &c1) && traducirCoordenadas(destino, &f2, &c2))
-                                                {
-                                                    if (arrayPartidas[posP].tablero[f1][c1].jugador == numJugador && arrayPartidas[posP].tablero[f2][c2].jugador == numEnemigo && sonAdyacentes(f1, c1, f2, c2) && arrayPartidas[posP].tablero[f1][c1].soldados >= unidades)
-                                                    {
-                                                        int defensores = arrayPartidas[posP].tablero[f2][c2].soldados;
-                                                        arrayPartidas[posP].tablero[f1][c1].soldados -= unidades;
-                                                        if (unidades > defensores)
+                                                        if (arrayPartidas[posP].tablero[f1][c1].jugador == numJugador && arrayPartidas[posP].tablero[f2][c2].jugador == -1 && sonAdyacentes(f1, c1, f2, c2) && arrayPartidas[posP].tablero[f1][c1].soldados > unidades)    
                                                         {
+                                                            arrayPartidas[posP].tablero[f1][c1].soldados -= unidades;
                                                             arrayPartidas[posP].tablero[f2][c2].jugador = numJugador;
                                                             arrayPartidas[posP].tablero[f2][c2].soldados = unidades;
                                                             
+                                                            cambiarTurno(&arrayPartidas[posP]);
+                                                            
                                                             bzero(buffer, sizeof(buffer));
-                                                            sprintf(buffer, "+Ok. Has conquistado el territorio %s.\n", destino);
+                                                            sprintf(buffer, "+Ok. Territorio %s conquistado.\n", destino); 
                                                             send(i, buffer, sizeof(buffer), 0);
+                                                            
+                                                            evaluarFinPartida(&arrayPartidas[posP], arrayJugadores);
                                                         }
-                                                        else if (unidades < defensores)
+                                                        else
                                                         {
                                                             bzero(buffer, sizeof(buffer));
-                                                            sprintf(buffer, "+Ok. Has perdido el ataque contra %s.\n", destino);
+                                                            strcpy(buffer, "-Err. Condiciones de conquista no válidas.\n");
                                                             send(i, buffer, sizeof(buffer), 0);
                                                         }
-                                                        else 
-                                                        {
-                                                        arrayPartidas[posP].tablero[f2][c2].jugador = -1;
-                                                        arrayPartidas[posP].tablero[f2][c2].soldados = 0;
-                                                        
-                                                        //Aqui lo que hacemos es que al haber un empate simplemente restamos los soldados del atacante y del defenosr quedandose a 0
-                                                        //y al no haber defensores en la zona, esa zona se vuelve neutral.
-                                                        bzero(buffer, sizeof(buffer));
-                                                        sprintf(buffer, "+Ok. Empate táctico. Ambas tropas aniquiladas y el territorio %s queda NEUTRAL.\n", destino);
-                                                        send(i, buffer, sizeof(buffer), 0);
-                                                        }
-                                                        
-                                                        cambiarTurno(&arrayPartidas[posP]);
-                                                    }
-                                                    else
-                                                    {
-                                                        bzero(buffer, sizeof(buffer));
-                                                        strcpy(buffer, "-Err. Condiciones de ataque no válidas.\n");
-                                                        send(i, buffer, sizeof(buffer), 0);
                                                     }
                                                 }
-                                            }
-                                            else if (sscanf(buffer, "REFORZAR %s %s %d", origen, destino, &unidades) == 3)
-                                            {
-                                                if (traducirCoordenadas(origen, &f1, &c1) && traducirCoordenadas(destino, &f2, &c2))
+                                                else
                                                 {
-                                                    if (arrayPartidas[posP].tablero[f1][c1].jugador == numJugador && arrayPartidas[posP].tablero[f2][c2].jugador == numJugador && sonAdyacentes(f1, c1, f2, c2) && arrayPartidas[posP].tablero[f1][c1].soldados >= unidades)
-                                                    {
-                                                        arrayPartidas[posP].tablero[f1][c1].soldados -= unidades;
-                                                        arrayPartidas[posP].tablero[f2][c2].soldados += unidades;
-                                                        
-                                                        cambiarTurno(&arrayPartidas[posP]);
-                                                        
-                                                        bzero(buffer, sizeof(buffer));
-                                                        strcpy(buffer, "+Ok. Territorio reforzado.\n");
-                                                        send(i, buffer, sizeof(buffer), 0);
-                                                    }
-                                                    else
-                                                    {
-                                                        bzero(buffer, sizeof(buffer));
-                                                        strcpy(buffer, "-Err. Condiciones de refuerzo no válidas.\n");
-                                                        send(i, buffer, sizeof(buffer), 0);
-                                                    }
+                                                    bzero(buffer, sizeof(buffer));
+                                                    strcpy(buffer, "-Err. El número de unidades debe ser mayor que 0.\n");
+                                                    send(i, buffer, sizeof(buffer), 0);
                                                 }
-                                            }
-                                            else
-                                            {
-                                                bzero(buffer, sizeof(buffer));
-                                                strcpy(buffer, "-Err. Formato de comando incorrecto.\n");
-                                                send(i, buffer, sizeof(buffer), 0);
                                             }
                                         }
                                         else
@@ -531,12 +511,205 @@ int main()
                                     else
                                     {
                                         bzero(buffer, sizeof(buffer));
-                                        strcpy(buffer, "-Err. No estás en ninguna partida activa.\n");
+                                        strcpy(buffer, "-Err. No estás en una partida activa.\n");
                                         send(i, buffer, sizeof(buffer), 0);
                                     }
                                 }
+                                else
+                                {
+                                    bzero(buffer, sizeof(buffer));
+                                    strcpy(buffer, "-Err. Debes estar logueado.\n");
+                                    send(i, buffer, sizeof(buffer), 0);
+                                }
                             }
-                        }
+
+                            else if (strncmp(buffer, "ATACAR ", 7) == 0)
+                            {
+                                int posJugador = buscarJugador(arrayJugadores, i);
+                                if (posJugador != -1 && arrayJugadores[posJugador].estado == LOGUEADO)
+                                {
+                                    int posP = arrayJugadores[posJugador].posPartida;
+                                    if (posP != -1 && arrayPartidas[posP].estado == PARTIDA_EN_JUEGO)
+                                    {
+                                        int numJugador;
+                                        int numEnemigo;
+                                        if(arrayPartidas[posP].posJugador1 == posJugador)
+                                        {
+                                            numJugador = 1;
+                                        }
+                                        else
+                                        {
+                                            numJugador = 2;
+                                        } 
+
+                                        if(numJugador == 1)
+                                        {
+                                            numEnemigo = 2;
+                                        }
+                                        else
+                                        {
+                                            numEnemigo = 1;
+                                        }
+
+                                        if (arrayPartidas[posP].turno == numJugador)
+                                        {
+                                            char origen[10], destino[10];
+                                            int unidades;
+                                            int f1, c1, f2, c2;
+                                            
+                                            if (sscanf(buffer, "ATACAR %s %s %d", origen, destino, &unidades) == 3)
+                                            {
+                                                if (unidades > 0)
+                                                {
+                                                    if (traducirCoordenadas(origen, &f1, &c1) && traducirCoordenadas(destino, &f2, &c2))
+                                                    {
+                                                        if (arrayPartidas[posP].tablero[f1][c1].jugador == numJugador && arrayPartidas[posP].tablero[f2][c2].jugador == numEnemigo && sonAdyacentes(f1, c1, f2, c2) && arrayPartidas[posP].tablero[f1][c1].soldados > unidades)    
+                                                        {
+                                                            int defensores = arrayPartidas[posP].tablero[f2][c2].soldados;
+                                                            arrayPartidas[posP].tablero[f1][c1].soldados -= unidades; 
+                                                            
+                                                            if (unidades > defensores)
+                                                            {
+                                                                arrayPartidas[posP].tablero[f2][c2].jugador = numJugador;
+                                                                arrayPartidas[posP].tablero[f2][c2].soldados = unidades;
+                                                                bzero(buffer, sizeof(buffer));
+                                                                sprintf(buffer, "+Ok. Has conquistado el territorio %s.\n", destino); 
+                                                            }
+                                                            else if (unidades < defensores)
+                                                            {
+                                                                bzero(buffer, sizeof(buffer));
+                                                                sprintf(buffer, "+Ok. Has perdido el ataque contra %s.\n", destino); 
+                                                            }
+                                                            else 
+                                                            {
+                                                                arrayPartidas[posP].tablero[f2][c2].jugador = -1;
+                                                                arrayPartidas[posP].tablero[f2][c2].soldados = 0;
+                                                                bzero(buffer, sizeof(buffer));
+                                                                sprintf(buffer, "+Ok. Empate técnico. Se aniquilaron a ambas tropas y  %s queda NEUTRAL.\n", destino);
+                                                            }
+                                                            
+                                                            send(i, buffer, sizeof(buffer), 0);
+                                                            cambiarTurno(&arrayPartidas[posP]);
+                                                            evaluarFinPartida(&arrayPartidas[posP], arrayJugadores);
+                                                        }
+                                                        else
+                                                        {
+                                                            bzero(buffer, sizeof(buffer));
+                                                            strcpy(buffer, "-Err. Condiciones de ataque no válidas.\n");
+                                                            send(i, buffer, sizeof(buffer), 0);
+                                                        }
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    bzero(buffer, sizeof(buffer));
+                                                    strcpy(buffer, "-Err. El número de unidades debe ser mayor que 0.\n");
+                                                    send(i, buffer, sizeof(buffer), 0);
+                                                }
+                                            }
+                                        }
+                                        else
+                                        {
+                                            bzero(buffer, sizeof(buffer));
+                                            strcpy(buffer, "-Err. No es tu turno.\n");
+                                            send(i, buffer, sizeof(buffer), 0);
+                                        }
+                                    }
+                                    else
+                                    {
+                                        bzero(buffer, sizeof(buffer));
+                                        strcpy(buffer, "-Err. No estás en una partida activa.\n");
+                                        send(i, buffer, sizeof(buffer), 0);
+                                    }
+                                }
+                                else
+                                {
+                                    bzero(buffer, sizeof(buffer));
+                                    strcpy(buffer, "-Err. Debes estar logueado.\n");
+                                    send(i, buffer, sizeof(buffer), 0);
+                                }
+                            }
+
+                            else if (strncmp(buffer, "REFORZAR ", 9) == 0)
+                            {
+                                int posJugador = buscarJugador(arrayJugadores, i);
+                                if (posJugador != -1 && arrayJugadores[posJugador].estado == LOGUEADO)
+                                {
+                                    int posP = arrayJugadores[posJugador].posPartida;
+                                    if (posP != -1 && arrayPartidas[posP].estado == PARTIDA_EN_JUEGO)
+                                    {
+                                        int numJugador;
+                                        if(arrayPartidas[posP].posJugador1 == posJugador)
+                                        {
+                                            numJugador = 1;
+                                        }
+                                        else
+                                        {
+                                            numJugador = 2;
+                                        }  
+
+                                        if (arrayPartidas[posP].turno == numJugador)
+                                        {
+                                            char origen[10], destino[10];
+                                            int unidades;
+                                            int f1, c1, f2, c2;
+                                            
+                                            if (sscanf(buffer, "REFORZAR %s %s %d", origen, destino, &unidades) == 3)
+                                            {
+                                                if (unidades > 0)
+                                                {
+                                                    if (traducirCoordenadas(origen, &f1, &c1) && traducirCoordenadas(destino, &f2, &c2))
+                                                    {
+                                                        if (arrayPartidas[posP].tablero[f1][c1].jugador == numJugador && arrayPartidas[posP].tablero[f2][c2].jugador == numJugador && sonAdyacentes(f1, c1, f2, c2) && arrayPartidas[posP].tablero[f1][c1].soldados > unidades)    
+                                                        {
+                                                            arrayPartidas[posP].tablero[f1][c1].soldados -= unidades;
+                                                            arrayPartidas[posP].tablero[f2][c2].soldados += unidades;
+                                                            
+                                                            cambiarTurno(&arrayPartidas[posP]);
+                                                            
+                                                            bzero(buffer, sizeof(buffer));
+                                                            strcpy(buffer, "+Ok. Territorio reforzado.\n"); 
+                                                            send(i, buffer, sizeof(buffer), 0);
+                                                            
+                                                            evaluarFinPartida(&arrayPartidas[posP], arrayJugadores);
+                                                        }
+                                                        else
+                                                        {
+                                                            bzero(buffer, sizeof(buffer));
+                                                            strcpy(buffer, "-Err. Condiciones de refuerzo no válidas.\n");
+                                                            send(i, buffer, sizeof(buffer), 0);
+                                                        }
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    bzero(buffer, sizeof(buffer));
+                                                    strcpy(buffer, "-Err. El número de unidades debe ser mayor que 0.\n");
+                                                    send(i, buffer, sizeof(buffer), 0);
+                                                }
+                                            }
+                                        }
+                                        else
+                                        {
+                                            bzero(buffer, sizeof(buffer));
+                                            strcpy(buffer, "-Err. No es tu turno.\n");
+                                            send(i, buffer, sizeof(buffer), 0);
+                                        }
+                                    }
+                                    else
+                                    {
+                                        bzero(buffer, sizeof(buffer));
+                                        strcpy(buffer, "-Err. No estás en una partida activa.\n");
+                                        send(i, buffer, sizeof(buffer), 0);
+                                    }
+                                }
+                                else
+                                {
+                                    bzero(buffer, sizeof(buffer));
+                                    strcpy(buffer, "-Err. Debes estar logueado.\n");
+                                    send(i, buffer, sizeof(buffer), 0);
+                                }
+                            }
 
                         if (recibidos == 0)
                         {
@@ -548,10 +721,11 @@ int main()
                 }
             }
         }
-    }
+        }
 
-    close(sd);
-    return 0;
+        close(sd);
+        return 0;
+    }   
 }
 
 void salirCliente(int socket, fd_set *readfds, int *numClientes, int arrayClientes[], Jugador *arrayJugadores, Partida *arrayPartidas)

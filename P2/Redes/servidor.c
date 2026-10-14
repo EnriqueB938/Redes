@@ -4,7 +4,7 @@
  */
 
 void manejador(int signum);
-void salirCliente(int socket, fd_set *readfds, int *numClientes, int arrayClientes[]);
+void salirCliente(int socket, fd_set *readfds, int *numClientes, int arrayClientes[], Jugador *arrayJugadores, Partida *arrayPartidas);
 
 int main()
 {
@@ -191,7 +191,7 @@ int main()
                             if (strcmp(buffer, "SALIR\n") == 0)
                             {
 
-                                salirCliente(i, &readfds, &numClientes, arrayClientes);
+                                salirCliente(i, &readfds, &numClientes, arrayClientes, arrayJugadores, arrayPartidas);
                             }
                             else if (strncmp(buffer, "USUARIO ", 8) == 0)
                             {
@@ -204,12 +204,21 @@ int main()
                                     {
                                         if (comprobarNombreUsuario(nombreUsuario) == true)
                                         {
-                                            bzero(buffer, sizeof(buffer));
-                                            strcpy(buffer, "+Ok. Usuario válido, introduce la contraseña.");
-                                            send(i, buffer, sizeof(buffer), 0);
-
-                                            strcpy(arrayJugadores[posJugador].nombreUsuario, nombreUsuario);
-                                            arrayJugadores[posJugador].estado = USUARIO_INTRODUCIDO;
+                                            if (UsuarioConectado(arrayJugadores, nombreUsuario)) 
+                                            {
+                                                bzero(buffer, sizeof(buffer));
+                                                strcpy(buffer, "-Err. Este usuario ya tiene ha iniciado sesión, prueba con otro.\n");
+                                                send(i, buffer, sizeof(buffer), 0);
+                                            } 
+                                            else 
+                                            {
+                                                bzero(buffer, sizeof(buffer));
+                                                strcpy(buffer, "+Ok. Usuario válido, introduce la contraseña.");
+                                                send(i, buffer, sizeof(buffer), 0);
+                                                
+                                                strcpy(arrayJugadores[posJugador].nombreUsuario, nombreUsuario);
+                                                arrayJugadores[posJugador].estado = USUARIO_INTRODUCIDO;
+                                            }
                                         }
                                         else
                                         {
@@ -528,7 +537,7 @@ int main()
                         {
                             printf("El socket %d, ha introducido ctrl+c\n", i);
                             // Eliminar ese socket
-                            salirCliente(i, &readfds, &numClientes, arrayClientes);
+                            salirCliente(i, &readfds, &numClientes, arrayClientes, arrayJugadores, arrayPartidas);
                         }
                     }
                 }
@@ -540,29 +549,57 @@ int main()
     return 0;
 }
 
-void salirCliente(int socket, fd_set *readfds, int *numClientes, int arrayClientes[])
+void salirCliente(int socket, fd_set *readfds, int *numClientes, int arrayClientes[], Jugador *arrayJugadores, Partida *arrayPartidas)
 {
     char buffer[250];
     int j;
+
+    int posJugador = buscarJugador(arrayJugadores, socket);
+    if (posJugador != -1) 
+    {
+        int posPartida = arrayJugadores[posJugador].posPartida;
+        
+        if (posPartida != -1) 
+        {
+            int rival = -1;
+            if (arrayPartidas[posPartida].estado == PARTIDA_EN_JUEGO) 
+            {
+                if(arrayPartidas[posPartida].posJugador1 == posJugador) 
+                {
+                rival = arrayPartidas[posPartida].posJugador2;
+                }
+                else
+                {
+                rival = arrayPartidas[posPartida].posJugador1;
+                }
+            }
+
+            if (rival != -1) 
+            {
+                bzero(buffer, sizeof(buffer));
+                strcpy(buffer, "+Ok. Tu oponente ha terminado o se ha salido de la partida.\n");
+                send(arrayJugadores[rival].socket, buffer, sizeof(buffer), 0);
+                
+                arrayJugadores[rival].posPartida = -1;
+            }
+            inicializarPartida(arrayPartidas, posPartida);
+        }
+
+        arrayJugadores[posJugador].estado = LIBRE;
+        arrayJugadores[posJugador].socket = -1;
+        arrayJugadores[posJugador].posPartida = -1;
+    }
 
     close(socket);
     FD_CLR(socket, readfds);
 
     // Re-estructurar el array de clientes
     for (j = 0; j < (*numClientes) - 1; j++)
-        if (arrayClientes[j] == socket)
-            break;
+        if (arrayClientes[j] == socket) break;
     for (; j < (*numClientes) - 1; j++)
-        (arrayClientes[j] = arrayClientes[j + 1]);
+        arrayClientes[j] = arrayClientes[j + 1];
 
     (*numClientes)--;
-
-    bzero(buffer, sizeof(buffer));
-    sprintf(buffer, "Desconexión del cliente: %d\n", socket);
-
-    for (j = 0; j < (*numClientes); j++)
-        if (arrayClientes[j] != socket)
-            send(arrayClientes[j], buffer, sizeof(buffer), 0);
 }
 
 void manejador(int signum)

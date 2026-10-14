@@ -275,3 +275,17 @@ void cambiarTurno(Partida *partida)
         partida->contadorTurno++;
     }
 }
+
+bool UsuarioConectado(Jugador *arrayJugadores, char *nombreUsuario) 
+{
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        if (arrayJugadores[i].estado == LOGUEADO || arrayJugadores[i].estado == USUARIO_INTRODUCIDO) 
+        {
+            if (strcmp(arrayJugadores[i].nombreUsuario, nombreUsuario) == 0) 
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}

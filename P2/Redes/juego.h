@@ -77,6 +77,7 @@ int buscarPartidaLibre(Partida *arrayPartidas);
 bool traducirCoordenadas(char *territorio, int *fila, int *columna);
 bool sonAdyacentes(int f1, int c1, int f2, int c2);
 void cambiarTurno(Partida *partida);
+bool UsuarioConectado(Jugador *arrayJugadores, char *nombreUsuario);
 
 
 #endif

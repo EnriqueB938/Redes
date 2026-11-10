@@ -1,6 +1,5 @@
 #include "juego.h"
 
-
 bool comprobarNombreUsuario(char *nombreUsuario)
 {
     FILE *fich = fopen("usuarios.txt", "r");
@@ -288,4 +287,52 @@ bool UsuarioConectado(Jugador *arrayJugadores, char *nombreUsuario)
         }
     }
     return false;
+}
+
+void evaluarFinPartida(Partida *partida, Jugador *arrayJugadores) 
+{
+    int terr1 = 0, terr2 = 0, sold1 = 0, sold2 = 0;
+    for (int i = 0; i < 5; i++) 
+    {
+        for (int j = 0; j < 5; j++) 
+        {
+            if (partida->tablero[i][j].jugador == 1) 
+            {
+                terr1++;
+                sold1 += partida->tablero[i][j].soldados;
+            } 
+            else if (partida->tablero[i][j].jugador == 2) 
+            {
+                terr2++;
+                sold2 += partida->tablero[i][j].soldados;
+            }
+        }
+    }
+    if (terr1 == 0 || terr2 == 0 || partida->contadorTurno >= MAX_TURNOS) 
+    {
+        char msj[MSG_SIZE];
+        bzero(msj, sizeof(msj));
+
+        if (terr1 > terr2 || (terr1 == terr2 && sold1 > sold2)) 
+        {
+            sprintf(msj, "+Ok. FIN DE PARTIDA. Ha ganado el Jugador 1 (%d vs %d territorios).\n", terr1, terr2);
+        } 
+        else if (terr2 > terr1 || (terr1 == terr2 && sold2 > sold1)) 
+        {
+            sprintf(msj, "+Ok. FIN DE PARTIDA. Ha ganado el Jugador 2 (%d vs %d territorios).\n", terr2, terr1);
+        } 
+        else 
+        {
+            sprintf(msj, "+Ok. FIN DE PARTIDA. Empate total.\n");
+        }
+        
+        int sock1 = arrayJugadores[partida->posJugador1].socket;
+        int sock2 = arrayJugadores[partida->posJugador2].socket;
+
+        send(sock1, msj, sizeof(msj), 0);
+        send(sock2, msj, sizeof(msj), 0);
+        arrayJugadores[partida->posJugador1].posPartida = -1;
+        arrayJugadores[partida->posJugador2].posPartida = -1;
+        partida->estado = PARTIDA_LIBRE;
+    }
 }

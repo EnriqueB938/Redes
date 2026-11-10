@@ -70,17 +70,24 @@ int main()
         // Tengo mensaje desde el servidor
         if (FD_ISSET(sd, &auxfds))
         {
-
             bzero(buffer, sizeof(buffer));
-            recv(sd, buffer, sizeof(buffer), 0);
+            int bytes_recibidos = recv(sd, buffer, sizeof(buffer), 0);
 
-            printf("\n%s\n", buffer);
-
-            if (strcmp(buffer, "Demasiados clientes conectados\n") == 0)
+            if (bytes_recibidos == 0) 
+            {
+                printf("\nEl servidor ha cerrado la conexión.\n");
                 fin = 1;
+            } 
+            else 
+            {
+                printf("\n%s\n", buffer);
 
-            if (strcmp(buffer, "Desconexión servidor\n") == 0)
-                fin = 1;
+                if (strcmp(buffer, "Demasiados clientes conectados\n") == 0)
+                    fin = 1;
+
+                if (strcmp(buffer, "Desconexión servidor\n") == 0)
+                    fin = 1;
+            }
         }
         else
         {

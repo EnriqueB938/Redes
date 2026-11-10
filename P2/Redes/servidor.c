@@ -131,7 +131,6 @@ int main()
                                 numClientes++;
                                 FD_SET(new_sd, &readfds);
 
-                                // Mensaje de bienvenida al cliente nuevo
                                 strcpy(buffer, "Bienvenido al chat\n");
                                 send(new_sd, buffer, sizeof(buffer), 0);
 
@@ -182,7 +181,6 @@ int main()
                         /*                  SE RECIBE UN MENSAJE DE UN CLIENTE     */
                         /***********************************************************/
                         bzero(buffer, sizeof(buffer));
-                        // Se guarda en buffer el mensaje recibido del cliente i
                         recibidos = recv(i, buffer, sizeof(buffer), 0);
 
                         if (recibidos > 0)
@@ -358,7 +356,7 @@ int main()
                             else if(strcmp(buffer, "ESTADO\n") == 0)
                             {
                                 int posJugador = buscarJugador(arrayJugadores, i);
-                                if(arrayJugadores[posJugador].estado = LOGUEADO)
+                                if(arrayJugadores[posJugador].estado == LOGUEADO)
                                 {
                                     int posPartida = arrayJugadores[posJugador].posPartida;
 
@@ -640,7 +638,7 @@ int main()
                                     {
                                         int numJugador;
                                         if(arrayPartidas[posP].posJugador1 == posJugador)
-                                        {
+                                        { 
                                             numJugador = 1;
                                         }
                                         else
@@ -722,10 +720,9 @@ int main()
             }
         }
         }
-
+        }
         close(sd);
-        return 0;
-    }   
+        return 0;      
 }
 
 void salirCliente(int socket, fd_set *readfds, int *numClientes, int arrayClientes[], Jugador *arrayJugadores, Partida *arrayPartidas)
@@ -771,8 +768,6 @@ void salirCliente(int socket, fd_set *readfds, int *numClientes, int arrayClient
 
     close(socket);
     FD_CLR(socket, readfds);
-
-    // Re-estructurar el array de clientes
     for (j = 0; j < (*numClientes) - 1; j++)
         if (arrayClientes[j] == socket) break;
     for (; j < (*numClientes) - 1; j++)

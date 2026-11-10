@@ -14,7 +14,6 @@
 #include <arpa/inet.h>
 #include <stdbool.h>
 
-// Definir constantes
 #define MSG_SIZE 250
 #define MAX_CLIENTS 10
 #define MAX_PARTIDAS 4
@@ -29,7 +28,6 @@
 #define PARTIDA_JUGADOR_ESPERANDO 1
 #define PARTIDA_EN_JUEGO 2
 
-// Definir struct necesarios
 struct jugador
 {
     int socket;
@@ -40,7 +38,6 @@ struct jugador
 
 typedef struct jugador Jugador;
 
-// Defino el struct para la partida
 struct territorio
 {
     int jugador;
@@ -54,7 +51,7 @@ struct partida
     int estado; // LIBRE, SOLO HAY UN JUGADOR, HAY 2 JUGADORES JUGANDO
     int posJugador1;
     int posJugador2;
-    int turno; // Posición del jugador que tiene el turno
+    int turno; 
     int soldados1;
     int soldados2;
     Territorio tablero[5][5];
@@ -63,7 +60,7 @@ struct partida
 
 typedef struct partida Partida;
 
-// Prototipo de todas las funciones
+
 void inicializarArrayJuego(Jugador *arrayJugadores, Partida *arrayPartidas);
 bool comprobarNombreUsuario(char *nombreUsuario);
 int buscarPosicionLibre(Jugador *arrayJugadores);
@@ -78,6 +75,7 @@ bool traducirCoordenadas(char *territorio, int *fila, int *columna);
 bool sonAdyacentes(int f1, int c1, int f2, int c2);
 void cambiarTurno(Partida *partida);
 bool UsuarioConectado(Jugador *arrayJugadores, char *nombreUsuario);
+void evaluarFinPartida(Partida *partida, Jugador *arrayJugadores);
 
 
 #endif
